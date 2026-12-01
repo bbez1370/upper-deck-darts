@@ -186,7 +186,13 @@ def refresh():
     tr=rows(soupS);gr=rows(soupG)
     teams,players,cricket=get_standings(tr);games=get_games(gr)
     if len(teams)!=18 or len(games)<100:raise ValueError(f'Unexpected LeagueLeader report layout: {len(teams)} teams, {len(games)} game records. No data was overwritten. Open /api/debug for diagnosis.')
-    payload={'updated':datetime.now().astimezone().isoformat(timespec='seconds'),'teams':teams,'players':players,'cricket':cricket,'matches':build_matches(games),'records':len(games)}
+    # Retain played LeagueLeader matches for opponents' historical results, but
+    # keep the withdrawn team and its players off current-season leaderboards.
+    active_teams=[team for team in teams if norm(team['name'])!='princeprince']
+    active_players=[player for player in players if norm(player['team'])!='princeprince']
+    active_cricket=[player for player in cricket if norm(player['team'])!='princeprince']
+    payload={'updated':datetime.now().astimezone().isoformat(timespec='seconds'),'teams':active_teams,'players':active_players,'cricket':active_cricket,'matches':build_matches(games),'records':len(games)}
+
     cache.update(at=time.time(),data=payload)
     return payload
 
