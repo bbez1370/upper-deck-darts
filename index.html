@@ -116,7 +116,7 @@ const rosterPairs={
 function leaderboardEligible({name,team}){
   const player=normalize(name);
   const pair=rosterPairs[normalize(team)];
-  return !!pair?.some(member=>normalize(member)===player) &&
+  return normalize(team)!=='princeprince' && !!pair?.some(member=>normalize(member)===player) &&
     !(window.analyticsExcludedNames||[]).some(excluded=>normalize(excluded)===player);
 }
 const fallbackMessage='Live standings are temporarily unavailable. Use the official LeagueLeader reports linked below.';
@@ -131,7 +131,7 @@ document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',(
 const savedTeamKey='upper-deck-my-team';
 const myTeam=$('myTeam');
 const scheduledTeams=[...new Map(schedule.flatMap(week=>week.matches).flatMap(match=>[match.home,match.away])
-  .filter(team=>!team.startsWith('Rank ')).map(team=>[normalize(team),team])).entries()]
+  .filter(team=>!team.startsWith('Rank ')&&team!=='BYE'&&normalize(team)!=='princeprince').map(team=>[normalize(team),team])).entries()]
   .sort((a,b)=>a[1].localeCompare(b[1]));
 for(const [key,name] of scheduledTeams)myTeam.add(new Option(name,key));
 try{myTeam.value=localStorage.getItem(savedTeamKey)||'';}catch{}
@@ -151,6 +151,7 @@ function renderMyMatch(){
     const match=week.matches.find(match=>[match.home,match.away].some(team=>normalize(team)===myTeam.value));
     if(match){
       const opponent=normalize(match.home)===myTeam.value?match.away:match.home;
+      if(opponent==='BYE'){details.textContent='BYE · '+shortMatchDate.format(dateLocal(week.date))+' · No match this week';return;}
       const board=match.board==='TBD'?'Board assigned as available':'Board '+match.board;
       details.textContent='vs. '+opponent+' · '+shortMatchDate.format(dateLocal(week.date))+' · '+match.flight+' · '+board;
       return;
@@ -179,7 +180,7 @@ if(location.pathname==='/league-info')view('leagueinfo');
 function renderHome(){
  renderMyMatch();
  const next=currentWeek();$('homeWeek').textContent=`Week ${next.num} · ${next.date}`;
- $('homeWeekSub').textContent=next.num===23?'Position round · Matchups determined after Week 22':`${next.matches.length} scheduled matchups · first flight 6:30 PM`;
+ $('homeWeekSub').textContent=next.num===23?'Position round · Matchups determined after Week 22':`${next.matches.filter(m=>m.away!=='BYE').length} matchups + 1 BYE · first flight 6:30 PM`;
  $('homeMatchList').innerHTML=next.matches.slice(0,5).map(x=>`<div style="padding:7px 0;border-bottom:1px solid #273d43"><span class="muted mini">Board ${htmlEscape(x.board)}</span> · ${htmlEscape(x.home)} vs. ${htmlEscape(x.away)}</div>`).join('');
  if(!data){$('homeLeaders').innerHTML=`<p class="muted">${fallbackMessage}</p>`;return;}
  const teams=[...(data.teams||[])].sort((a,b)=>b.winPct-a.winPct||b.wins-a.wins);
@@ -230,13 +231,13 @@ function findMatch(week,m){return (data?.matches||[]).find(d=>d.week===week&&mke
 function getScores(d,m){if(!d)return null;let a=0,b=0;d.wins.forEach(ix=>{if(normalize(d.teams[ix])===normalize(m.home))a++;else b++;});return [a,b];}
 function renderSchedule(){
  const week=schedule.find(w=>String(w.num)===$('weekSelect').value)||currentWeek();$('weekTitle').textContent=`Week ${week.num} · ${week.date}`;
- $('weekNote').textContent=week.num===23?'Position round. Pairings will be set using the standings after Week 22.':`${week.matches.length} matches · Early flight 6:30 PM · Second flight when boards are available (~7:45 PM)`;
- $('matchList').innerHTML=week.matches.map((m,i)=>{const d=findMatch(week.num,m),score=getScores(d,m);return `<button class="match" type="button" data-index="${i}"><div class="row between"><span class="mini muted">${htmlEscape(m.flight)} · Board ${htmlEscape(m.board)}</span><span class="pill">${score?'Final':'Scheduled'}</span></div><div class="teamline"><span>${htmlEscape(m.home)} <span class="muted">vs.</span> ${htmlEscape(m.away)}</span>${score?`<span class="score">${score.join(' – ')}</span>`:''}</div></button>`;}).join('');
+ $('weekNote').textContent=week.num===23?'Position round. Eight matchups plus a BYE for Rank 17. Pairings will be set using the standings after Week 22.':`${week.matches.filter(m=>m.away!=='BYE').length} matches + ${week.matches.filter(m=>m.away==='BYE').length} BYE · Early flight 6:30 PM · Second flight when boards are available (~7:45 PM)`;
+ $('matchList').innerHTML=week.matches.map((m,i)=>{if(m.away==='BYE')return `<div class="match" style="cursor:default"><div class="mini muted">BYE · no scheduled match</div><div class="teamline"><span>${htmlEscape(m.home)} · BYE</span></div></div>`;const d=findMatch(week.num,m),score=getScores(d,m);return `<button class="match" type="button" data-index="${i}"><div class="row between"><span class="mini muted">${htmlEscape(m.flight)} · Board ${htmlEscape(m.board)}</span><span class="pill">${score?'Final':'Scheduled'}</span></div><div class="teamline"><span>${htmlEscape(m.home)} <span class="muted">vs.</span> ${htmlEscape(m.away)}</span>${score?`<span class="score">${score.join(' – ')}</span>`:''}</div></button>`;}).join('');
  document.querySelectorAll('#matchList .match').forEach(b=>b.addEventListener('click',()=>showDetail(week,week.matches[Number(b.dataset.index)])));
  $('matchDetails').innerHTML='<p class="muted">Select a matchup to view individual game results.</p>';
 }
 function showDetail(week,m){
- const d=findMatch(week.num,m);let out=`<h3>${htmlEscape(m.home)} vs. ${htmlEscape(m.away)}</h3><p class="muted mini">Week ${week.num} · ${week.date} · ${htmlEscape(m.flight)}</p>`;
+ if(m.away==='BYE'){$('matchDetails').innerHTML='<h3>'+htmlEscape(m.home)+' · BYE</h3><p>No match is scheduled for this team this week.</p>';return;}const d=findMatch(week.num,m);let out=`<h3>${htmlEscape(m.home)} vs. ${htmlEscape(m.away)}</h3><p class="muted mini">Week ${week.num} · ${week.date} · ${htmlEscape(m.flight)}</p>`;
  if(d){const score=getScores(d,m);out+=`<div class="value">${score.join(' – ')}</div><div class="table-scroll"><table><thead><tr><th>Game</th><th>Format</th><th>Winner</th><th>Played</th></tr></thead><tbody>`;
  d.wins.forEach((winner,i)=>{let t=d.teams[winner],time=d.times?.[i]||'';out+=`<tr><td>${i+1}</td><td>${htmlEscape(d.formats?.[i]||'')}</td><td class="winner">${htmlEscape(t)}</td><td>${htmlEscape(time)}</td></tr>`;});out+='</tbody></table></div>';
  }else{out+='<p class="muted">Game-by-game results are not available from the import for this matchup yet. The official report may have newer results or the game may have been postponed.</p>';}
