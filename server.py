@@ -185,7 +185,7 @@ def refresh():
     _,soupS=fetch(STANDINGS);_,soupG=fetch(GAMES)
     tr=rows(soupS);gr=rows(soupG)
     teams,players,cricket=get_standings(tr);games=get_games(gr)
-    if len(teams)!=18 or len(games)<100:raise ValueError(f'Unexpected LeagueLeader report layout: {len(teams)} teams, {len(games)} game records. No data was overwritten. Open /api/debug for diagnosis.')
+    if len(teams) not in (17,18) or len(games)<100:raise ValueError(f'Unexpected LeagueLeader report layout: {len(teams)} teams, {len(games)} game records. No data was overwritten. Open /api/debug for diagnosis.')
     # Retain played LeagueLeader matches for opponents' historical results, but
     # keep the withdrawn team and its players off current-season leaderboards.
     active_teams=[team for team in teams if norm(team['name'])!='princeprince']
