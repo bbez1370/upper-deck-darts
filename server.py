@@ -180,6 +180,17 @@ def build_matches(raw):
                     played_day,report_team,entries=candidates[0]
                     is_home=(report_team==norm(home))
                     makeup=True
+            # LeagueLeader may relabel the retired team to Gerko Xavier
+            # retroactively. If so, use that row only to recover the actual
+            # historical Week 1-6 match; keep the original team label shown.
+            if len(entries)!=7 and week['num']<=6 and 'princeprince' in (norm(home),norm(away)):
+                alternate_home='Gerko Xavier' if norm(home)=='princeprince' else home
+                alternate_away='Gerko Xavier' if norm(away)=='princeprince' else away
+                entries=bykey.get((day,norm(alternate_home),norm(alternate_away)),[])
+                is_home=True
+                if len(entries)!=7:
+                    entries=bykey.get((day,norm(alternate_away),norm(alternate_home)),[])
+                    is_home=False
             if len(entries)!=7:continue
             entries.sort(key=lambda item:item[0])
             wins=[(0 if g['win'] else 1) if is_home else (1 if g['win'] else 0) for _,g in entries]
