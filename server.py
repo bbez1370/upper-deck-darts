@@ -163,12 +163,30 @@ def build_matches(raw):
             if len(entries)!=7:
                 entries=bykey.get((day,norm(away),norm(home)),[])
                 is_home=False
+            # Week 7 Gerko Xavier v Adolfson Kornbau is a makeup.
+            # The original December 2 date is retained on the printed schedule,
+            # but the match may be played later. Match only the unique complete
+            # seven-game report for this pair, never an assumed result.
+            makeup=False
+            if len(entries)!=7 and week['num']==7 and {norm(home),norm(away)}=={'gerkoxavier','adolfsonkornbau'}:
+                candidates=[]
+                for (played_day,report_team,report_opponent),reported in bykey.items():
+                    if played_day<=day or {report_team,report_opponent}!={norm(home),norm(away)}:
+                        continue
+                    if len(reported)==7:
+                        candidates.append((played_day,report_team,reported))
+                # Do not guess if two completed reports exist for this pairing.
+                if len(candidates)==1:
+                    played_day,report_team,entries=candidates[0]
+                    is_home=(report_team==norm(home))
+                    makeup=True
             if len(entries)!=7:continue
             entries.sort(key=lambda item:item[0])
             wins=[(0 if g['win'] else 1) if is_home else (1 if g['win'] else 0) for _,g in entries]
             output.append({'week':week['num'],'teams':[home,away], 'wins':wins,
                            'times':[g['datetime'] for _,g in entries],
                            'formats':[g['format'] for _,g in entries],
+                           'makeup':makeup,
                            'sequence_valid':expected_sequence([g['format'] for _,g in entries])})
     return output
 
