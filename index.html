@@ -209,8 +209,11 @@ function teamMprLabel(result){
 function renderStandings(){
  const rows=$('standingRows');if(!data){rows.innerHTML=`<tr><td colspan="6">${fallbackMessage}</td></tr>`;return;}
  const q=$('teamSearch').value.trim().toLowerCase();let teams=[...(data.teams||[])].sort((a,b)=>b.winPct-a.winPct||b.wins-a.wins);const ranked=teams.map((t,i)=>({...t,rank:i+1}));teams=ranked.filter(t=>t.name.toLowerCase().includes(q));
- rows.innerHTML=teams.length?teams.map(t=>`<tr><td class="${t.rank<=3?'toprank':''}">${t.rank}</td><td><button class="clicklink" data-team="${htmlEscape(t.name)}">${htmlEscape(t.name)}</button></td><td class="num">${t.wins}</td><td class="num">${t.games-t.wins}</td><td class="num">${t.winPct.toFixed(1)}%</td><td class="num">${teamMprLabel(teamMpr(t.name))}</td></tr>`).join(''):'<tr><td colspan="6">No matching teams.</td></tr>';
- $('standingMeta').textContent=`${ranked.length} reporting teams · 18 scheduled · LeagueLeader · ${updatedAt?updatedAt.toLocaleString():'awaiting refresh'}`;
+ const hasGerko=ranked.some(t=>normalize(t.name)==='gerkoxavier');
+ const pendingGerko=!hasGerko&&'Gerko Xavier'.toLowerCase().includes(q);
+ const officialRows=teams.map(t=>`<tr><td class="${t.rank<=3?'toprank':''}">${t.rank}</td><td><button class="clicklink" data-team="${htmlEscape(t.name)}">${htmlEscape(t.name)}</button></td><td class="num">${t.wins}</td><td class="num">${t.games-t.wins}</td><td class="num">${t.winPct.toFixed(1)}%</td><td class="num">${teamMprLabel(teamMpr(t.name))}</td></tr>`).join('');
+ rows.innerHTML=officialRows+(pendingGerko?'<tr><td>—</td><td>Gerko Xavier <span class="mini muted">(awaiting LeagueLeader results)</span></td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td></tr>':'')||'<tr><td colspan="6">No matching teams.</td></tr>';
+ $('standingMeta').textContent=`${ranked.length} reporting teams · 18 scheduled${hasGerko?'':' · Gerko Xavier pending official data'} · LeagueLeader · ${updatedAt?updatedAt.toLocaleString():'awaiting refresh'}`;
 }
 function renderPlayers(){
  const table=$('playerRows');$('statSummary').textContent=selectedStat==='ppd'?'01 leaderboard · points per dart':'Cricket leaderboard · marks per round';
