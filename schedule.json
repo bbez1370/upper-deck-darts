@@ -383,8 +383,8 @@
       },
       {
         "board": "4",
-        "home": "Payne Payne",
-        "away": "Redding Amorese",
+        "home": "Gerko Xavier",
+        "away": "Adolfson Kornbau",
         "flight": "Early • 6:30 PM"
       },
       {
@@ -392,6 +392,12 @@
         "home": "Crego Huff",
         "away": "Bengier",
         "flight": "Early • 6:30 PM"
+      },
+      {
+        "board": "TBD",
+        "home": "Payne Payne",
+        "away": "Redding Amorese",
+        "flight": "Second flight • approx. 7:45 PM"
       },
       {
         "board": "TBD",
@@ -410,12 +416,6 @@
         "home": "Conway Banker",
         "away": "Cady Wilson",
         "flight": "Second flight • approx. 7:45 PM"
-      },
-      {
-        "board": "—",
-        "home": "Adolfson Kornbau",
-        "away": "BYE",
-        "flight": "BYE • no match"
       }
     ]
   },
@@ -425,8 +425,8 @@
     "matches": [
       {
         "board": "1",
-        "home": "Adolfson Kornbau",
-        "away": "Payne Payne",
+        "home": "Nikki And Jess",
+        "away": "Gerko Xavier",
         "flight": "Early • 6:30 PM"
       },
       {
@@ -455,6 +455,12 @@
       },
       {
         "board": "TBD",
+        "home": "Adolfson Kornbau",
+        "away": "Payne Payne",
+        "flight": "Second flight • approx. 7:45 PM"
+      },
+      {
+        "board": "TBD",
         "home": "Mandell Vanson",
         "away": "Redding Amorese",
         "flight": "Second flight • approx. 7:45 PM"
@@ -470,12 +476,6 @@
         "home": "Cady Wilson",
         "away": "Bengier",
         "flight": "Second flight • approx. 7:45 PM"
-      },
-      {
-        "board": "—",
-        "home": "Nikki And Jess",
-        "away": "BYE",
-        "flight": "BYE • no match"
       }
     ]
   },
@@ -515,6 +515,12 @@
       },
       {
         "board": "TBD",
+        "home": "Gerko Xavier",
+        "away": "Hedges Martinez",
+        "flight": "Second flight • approx. 7:45 PM"
+      },
+      {
+        "board": "TBD",
         "home": "Fowler Snyder",
         "away": "Tyson Scott",
         "flight": "Second flight • approx. 7:45 PM"
@@ -530,12 +536,6 @@
         "home": "Vickys Beer",
         "away": "Conway Banker",
         "flight": "Second flight • approx. 7:45 PM"
-      },
-      {
-        "board": "—",
-        "home": "Hedges Martinez",
-        "away": "BYE",
-        "flight": "BYE • no match"
       }
     ]
   },
@@ -545,8 +545,8 @@
     "matches": [
       {
         "board": "1",
-        "home": "Crego Huff",
-        "away": "Redding Amorese",
+        "home": "Gerko Xavier",
+        "away": "Fowler Snyder",
         "flight": "Early • 6:30 PM"
       },
       {
@@ -575,6 +575,12 @@
       },
       {
         "board": "TBD",
+        "home": "Crego Huff",
+        "away": "Redding Amorese",
+        "flight": "Second flight • approx. 7:45 PM"
+      },
+      {
+        "board": "TBD",
         "home": "Conway Banker",
         "away": "Tyson Scott",
         "flight": "Second flight • approx. 7:45 PM"
@@ -590,12 +596,6 @@
         "home": "Wolfanger Gates",
         "away": "Ross Debattista",
         "flight": "Second flight • approx. 7:45 PM"
-      },
-      {
-        "board": "—",
-        "home": "Fowler Snyder",
-        "away": "BYE",
-        "flight": "BYE • no match"
       }
     ]
   },
@@ -611,8 +611,8 @@
       },
       {
         "board": "2",
-        "home": "Hartmann Fleming",
-        "away": "Mandell Vanson",
+        "home": "Gerko Xavier",
+        "away": "Conway Banker",
         "flight": "Early • 6:30 PM"
       },
       {
@@ -635,6 +635,12 @@
       },
       {
         "board": "TBD",
+        "home": "Hartmann Fleming",
+        "away": "Mandell Vanson",
+        "flight": "Second flight • approx. 7:45 PM"
+      },
+      {
+        "board": "TBD",
         "home": "Nikki And Jess",
         "away": "Fowler Snyder",
         "flight": "Second flight • approx. 7:45 PM"
@@ -650,12 +656,6 @@
         "home": "Tyson Scott",
         "away": "Bengier",
         "flight": "Second flight • approx. 7:45 PM"
-      },
-      {
-        "board": "—",
-        "home": "Conway Banker",
-        "away": "BYE",
-        "flight": "BYE • no match"
       }
     ]
   },
@@ -701,6 +701,12 @@
       },
       {
         "board": "TBD",
+        "home": "Bengier",
+        "away": "Gerko Xavier",
+        "flight": "Second flight • approx. 7:45 PM"
+      },
+      {
+        "board": "TBD",
         "home": "Redding Amorese",
         "away": "Ross Debattista",
         "flight": "Second flight • approx. 7:45 PM"
@@ -710,12 +716,6 @@
         "home": "Vickys Beer",
         "away": "Vanson Pellegrino",
         "flight": "Second flight • approx. 7:45 PM"
-      },
-      {
-        "board": "—",
-        "home": "Bengier",
-        "away": "BYE",
-        "flight": "BYE • no match"
       }
     ]
   },
@@ -772,10 +772,10 @@
         "flight": "Second flight • approx. 7:45 PM"
       },
       {
-        "board": "—",
-        "home": "Wolfanger Gates",
-        "away": "BYE",
-        "flight": "BYE • no match"
+        "board": "TBD",
+        "home": "Gerko Xavier",
+        "away": "Wolfanger Gates",
+        "flight": "Second flight • approx. 7:45 PM"
       }
     ]
   },
@@ -803,8 +803,8 @@
       },
       {
         "board": "4",
-        "home": "Crego Huff",
-        "away": "Adolfson Kornbau",
+        "home": "Vanson Pellegrino",
+        "away": "Gerko Xavier",
         "flight": "Early • 6:30 PM"
       },
       {
@@ -812,6 +812,12 @@
         "home": "Ross Debattista",
         "away": "Mandell Vanson",
         "flight": "Early • 6:30 PM"
+      },
+      {
+        "board": "TBD",
+        "home": "Crego Huff",
+        "away": "Adolfson Kornbau",
+        "flight": "Second flight • approx. 7:45 PM"
       },
       {
         "board": "TBD",
@@ -830,12 +836,6 @@
         "home": "Redding Amorese",
         "away": "Tyson Scott",
         "flight": "Second flight • approx. 7:45 PM"
-      },
-      {
-        "board": "—",
-        "home": "Vanson Pellegrino",
-        "away": "BYE",
-        "flight": "BYE • no match"
       }
     ]
   },
@@ -869,9 +869,15 @@
       },
       {
         "board": "5",
+        "home": "Redding Amorese",
+        "away": "Gerko Xavier",
+        "flight": "Early • 6:30 PM"
+      },
+      {
+        "board": "TBD",
         "home": "Conway Banker",
         "away": "Adolfson Kornbau",
-        "flight": "Early • 6:30 PM"
+        "flight": "Second flight • approx. 7:45 PM"
       },
       {
         "board": "TBD",
@@ -890,12 +896,6 @@
         "home": "Vanson Pellegrino",
         "away": "Nikki And Jess",
         "flight": "Second flight • approx. 7:45 PM"
-      },
-      {
-        "board": "—",
-        "home": "Redding Amorese",
-        "away": "BYE",
-        "flight": "BYE • no match"
       }
     ]
   },
@@ -917,8 +917,8 @@
       },
       {
         "board": "3",
-        "home": "Adolfson Kornbau",
-        "away": "Cady Wilson",
+        "home": "Gerko Xavier",
+        "away": "Payne Payne",
         "flight": "Early • 6:30 PM"
       },
       {
@@ -932,6 +932,12 @@
         "home": "Tyson Scott",
         "away": "Mandell Vanson",
         "flight": "Early • 6:30 PM"
+      },
+      {
+        "board": "TBD",
+        "home": "Adolfson Kornbau",
+        "away": "Cady Wilson",
+        "flight": "Second flight • approx. 7:45 PM"
       },
       {
         "board": "TBD",
@@ -950,12 +956,6 @@
         "home": "Vanson Pellegrino",
         "away": "Hedges Martinez",
         "flight": "Second flight • approx. 7:45 PM"
-      },
-      {
-        "board": "—",
-        "home": "Payne Payne",
-        "away": "BYE",
-        "flight": "BYE • no match"
       }
     ]
   },
@@ -1007,15 +1007,15 @@
       },
       {
         "board": "TBD",
-        "home": "Payne Payne",
-        "away": "Nikki And Jess",
+        "home": "Gerko Xavier",
+        "away": "Mandell Vanson",
         "flight": "Second flight • approx. 7:45 PM"
       },
       {
-        "board": "—",
-        "home": "Mandell Vanson",
-        "away": "BYE",
-        "flight": "BYE • no match"
+        "board": "TBD",
+        "home": "Payne Payne",
+        "away": "Nikki And Jess",
+        "flight": "Second flight • approx. 7:45 PM"
       }
     ]
   },
@@ -1072,10 +1072,10 @@
         "flight": "Second flight • approx. 7:45 PM"
       },
       {
-        "board": "—",
+        "board": "TBD",
         "home": "Hartmann Fleming",
-        "away": "BYE",
-        "flight": "BYE • no match"
+        "away": "Gerko Xavier",
+        "flight": "Second flight • approx. 7:45 PM"
       }
     ]
   },
@@ -1103,8 +1103,8 @@
       },
       {
         "board": "4",
-        "home": "Adolfson Kornbau",
-        "away": "Wolfanger Gates",
+        "home": "Gerko Xavier",
+        "away": "Crego Huff",
         "flight": "Early • 6:30 PM"
       },
       {
@@ -1112,6 +1112,12 @@
         "home": "Redding Amorese",
         "away": "Conway Banker",
         "flight": "Early • 6:30 PM"
+      },
+      {
+        "board": "TBD",
+        "home": "Adolfson Kornbau",
+        "away": "Wolfanger Gates",
+        "flight": "Second flight • approx. 7:45 PM"
       },
       {
         "board": "TBD",
@@ -1130,12 +1136,6 @@
         "home": "Hedges Martinez",
         "away": "Mandell Vanson",
         "flight": "Second flight • approx. 7:45 PM"
-      },
-      {
-        "board": "—",
-        "home": "Crego Huff",
-        "away": "BYE",
-        "flight": "BYE • no match"
       }
     ]
   },
@@ -1151,8 +1151,8 @@
       },
       {
         "board": "2",
-        "home": "Ross Debattista",
-        "away": "Tyson Scott",
+        "home": "Cady Wilson",
+        "away": "Gerko Xavier",
         "flight": "Early • 6:30 PM"
       },
       {
@@ -1175,6 +1175,12 @@
       },
       {
         "board": "TBD",
+        "home": "Ross Debattista",
+        "away": "Tyson Scott",
+        "flight": "Second flight • approx. 7:45 PM"
+      },
+      {
+        "board": "TBD",
         "home": "Conway Banker",
         "away": "Payne Payne",
         "flight": "Second flight • approx. 7:45 PM"
@@ -1190,12 +1196,6 @@
         "home": "Hartmann Fleming",
         "away": "Hedges Martinez",
         "flight": "Second flight • approx. 7:45 PM"
-      },
-      {
-        "board": "—",
-        "home": "Cady Wilson",
-        "away": "BYE",
-        "flight": "BYE • no match"
       }
     ]
   },
@@ -1247,15 +1247,15 @@
       },
       {
         "board": "TBD",
-        "home": "Cady Wilson",
-        "away": "Nikki And Jess",
+        "home": "Gerko Xavier",
+        "away": "Ross Debattista",
         "flight": "Second flight • approx. 7:45 PM"
       },
       {
-        "board": "—",
-        "home": "Ross Debattista",
-        "away": "BYE",
-        "flight": "BYE • no match"
+        "board": "TBD",
+        "home": "Cady Wilson",
+        "away": "Nikki And Jess",
+        "flight": "Second flight • approx. 7:45 PM"
       }
     ]
   },
@@ -1265,8 +1265,8 @@
     "matches": [
       {
         "board": "1",
-        "home": "Redding Amorese",
-        "away": "Vanson Pellegrino",
+        "home": "Vickys Beer",
+        "away": "Gerko Xavier",
         "flight": "Early • 6:30 PM"
       },
       {
@@ -1295,6 +1295,12 @@
       },
       {
         "board": "TBD",
+        "home": "Redding Amorese",
+        "away": "Vanson Pellegrino",
+        "flight": "Second flight • approx. 7:45 PM"
+      },
+      {
+        "board": "TBD",
         "home": "Payne Payne",
         "away": "Wolfanger Gates",
         "flight": "Second flight • approx. 7:45 PM"
@@ -1310,12 +1316,6 @@
         "home": "Crego Huff",
         "away": "Fowler Snyder",
         "flight": "Second flight • approx. 7:45 PM"
-      },
-      {
-        "board": "—",
-        "home": "Vickys Beer",
-        "away": "BYE",
-        "flight": "BYE • no match"
       }
     ]
   },
@@ -1325,8 +1325,8 @@
     "matches": [
       {
         "board": "1",
-        "home": "Rank 8",
-        "away": "Rank 7",
+        "home": "Rank 18",
+        "away": "Rank 17",
         "flight": "Early • 6:30 PM"
       },
       {
@@ -1355,6 +1355,12 @@
       },
       {
         "board": "TBD",
+        "home": "Rank 8",
+        "away": "Rank 7",
+        "flight": "Second flight • approx. 7:45 PM"
+      },
+      {
+        "board": "TBD",
         "home": "Rank 6",
         "away": "Rank 5",
         "flight": "Second flight • approx. 7:45 PM"
@@ -1370,12 +1376,6 @@
         "home": "Rank 2",
         "away": "Rank 1",
         "flight": "Second flight • approx. 7:45 PM"
-      },
-      {
-        "board": "—",
-        "home": "Rank 17",
-        "away": "BYE",
-        "flight": "BYE • no match"
       }
     ]
   }
