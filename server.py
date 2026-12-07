@@ -203,12 +203,15 @@ def refresh():
     _,soupS=fetch(STANDINGS);_,soupG=fetch(GAMES)
     tr=rows(soupS);gr=rows(soupG)
     teams,players,cricket=get_standings(tr);games=get_games(gr)
-    if len(teams) not in (17,18) or len(games)<100:raise ValueError(f'Unexpected LeagueLeader report layout: {len(teams)} teams, {len(games)} game records. No data was overwritten. Open /api/debug for diagnosis.')
-    # Retain played LeagueLeader matches for opponents' historical results, but
-    # keep the withdrawn team and its players off current-season leaderboards.
+    # During the replacement, LeagueLeader may expose both the retired team
+    # and its successor (19 raw rows for 18 active schedule positions).
+    if len(teams) not in (17,18,19) or len(games)<100:raise ValueError(f'Unexpected LeagueLeader report layout: {len(teams)} teams, {len(games)} game records. No data was overwritten. Open /api/debug for diagnosis.')
+    # Historical Prince Prince games remain available to match Weeks 1-6.
+    # Do not mix former players into Gerko Xavier's new player statistics.
     active_teams=[team for team in teams if norm(team['name'])!='princeprince']
     active_players=[player for player in players if norm(player['team'])!='princeprince']
     active_cricket=[player for player in cricket if norm(player['team'])!='princeprince']
+    if len(active_teams)>18:raise ValueError(f'Unexpected current team count: {len(active_teams)}. Inspect LeagueLeader team duplicates before showing rankings.')
     payload={'updated':datetime.now().astimezone().isoformat(timespec='seconds'),'teams':active_teams,'players':active_players,'cricket':active_cricket,'matches':build_matches(games),'records':len(games)}
 
     cache.update(at=time.time(),data=payload)
