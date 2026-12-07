@@ -30,7 +30,17 @@ cache={'at':0,'data':None}
 HEADERS={'User-Agent':'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36','Accept':'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'}
 
 def norm(s):
-    return re.sub(r'[^a-z]','',str(s).lower().replace('adolphson','adolfson').replace('bengier bengier','bengier'))
+    key = re.sub(r'[^a-z]','',str(s).lower().replace('adolphson','adolfson').replace('bengier bengier','bengier'))
+    # Use the same team key for the old LeagueLeader label and the new display name.
+    return 'gerkoxavier' if key == 'gerkowhite' else key
+
+def display_team(team):
+    return 'Gerko White' if norm(team) == 'gerkoxavier' else team
+
+def display_player(player, team):
+    if norm(team) == 'gerkoxavier':
+        return {'xavier': 'Xavier White', 'gerko': 'Mike Gerko'}.get(norm(player), player)
+    return player
 
 def fetch(url):
     response=requests.get(url,timeout=25,headers=HEADERS)
@@ -71,12 +81,12 @@ def get_standings(rr):
         if mode=='teams':
             pct=_number(row[1]); games=_number(row[2]); wins=_number(row[3])
             if pct is None or games is None or wins is None:continue
-            teams.append({'name':row[0], 'winPct':pct, 'games':int(games), 'wins':int(wins)})
+            teams.append({'name':display_team(row[0]), 'winPct':pct, 'games':int(games), 'wins':int(wins)})
         elif mode in ('x01','cricket'):
             avg=_number(row[2]); games=_number(row[3])
             if avg is None or games is None or not row[1]:continue
-            if mode=='x01': players.append({'name':row[0], 'team':row[1], 'ppd':avg, 'games':int(games)})
-            else: cricket.append({'name':row[0], 'team':row[1], 'mpr':avg, 'games':int(games)})
+            if mode=='x01': players.append({'name':display_player(row[0], row[1]), 'team':display_team(row[1]), 'ppd':avg, 'games':int(games)})
+            else: cricket.append({'name':display_player(row[0], row[1]), 'team':display_team(row[1]), 'mpr':avg, 'games':int(games)})
     # Use unique names to avoid accidental repeats from nested report tables.
     def unique(data):
         seen=set();result=[]
@@ -163,7 +173,7 @@ def build_matches(raw):
             if len(entries)!=7:
                 entries=bykey.get((day,norm(away),norm(home)),[])
                 is_home=False
-            # Week 7 Gerko Xavier v Adolfson Kornbau is a makeup.
+            # Week 7 Gerko White v Adolfson Kornbau is a makeup.
             # The original December 2 date is retained on the printed schedule,
             # but the match may be played later. Match only the unique complete
             # seven-game report for this pair, never an assumed result.
@@ -218,7 +228,7 @@ def refresh():
     # and its successor (19 raw rows for 18 active schedule positions).
     if len(teams) not in (17,18,19) or len(games)<100:raise ValueError(f'Unexpected LeagueLeader report layout: {len(teams)} teams, {len(games)} game records. No data was overwritten. Open /api/debug for diagnosis.')
     # Historical Prince Prince games remain available to match Weeks 1-6.
-    # Do not mix former players into Gerko Xavier's new player statistics.
+    # Do not mix former players into Gerko White's new player statistics.
     active_teams=[team for team in teams if norm(team['name'])!='princeprince']
     active_players=[player for player in players if norm(player['team'])!='princeprince']
     active_cricket=[player for player in cricket if norm(player['team'])!='princeprince']
@@ -297,8 +307,9 @@ def get_individual_games(rr):
             continue
         # A single genuine one-game row; never interpret a summary as a game.
         scanned+=1
-        key=(norm(player),norm(team))
-        item=results.setdefault(key,{'name':player,'team':team,'games':[]})
+        display_name=display_player(player, team)
+        key=(norm(display_name),norm(team))
+        item=results.setdefault(key,{'name':display_name,'team':display_team(team),'games':[]})
         achievements={}
         for label,i in headers.items():
             if label in ('week','ppd','mpr','games','wins','game',''):
@@ -1036,7 +1047,7 @@ def parse_scoring_report(soup):
             if player_col is None and not summary and games!=1:
                 # Grouped report non-summary subtotal rows are ambiguous.
                 continue
-            parsed.append({'name':person,'team':effective_team,'metric':metric,
+            parsed.append({'name':display_player(person, effective_team),'team':display_team(effective_team),'metric':metric,
                            'stats':values,'is_summary':summary,
                            'all_formats':any(word in title.lower() for word in
                                              ('all games','all formats','combined','overall')),

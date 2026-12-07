@@ -1,7 +1,8 @@
 """Regression tests for LeagueLeader oldest-to-newest weekly matching."""
 import unittest
 from server import (assign_candidate_weeks, normalize_individual_report,
-                    assign_normalized_report_weeks, GAME_ORDER)
+                    assign_normalized_report_weeks, build_matches, get_standings,
+                    GAME_ORDER)
 from unittest.mock import patch
 
 DATES={1:'10/14/2026',2:'10/21/2026',3:'10/28/2026'}
@@ -22,6 +23,39 @@ def player_result(matches,played):
             (mpr if kind=='Cricket' else ppd).append(data)
     return {'players':[{'name':'Joe Banker','team':'Conway Banker',
                         'games':ppd+mpr}]}
+
+class GerkoWhiteTests(unittest.TestCase):
+    def test_standings_show_confirmed_names_even_with_legacy_source(self):
+        teams, players, cricket = get_standings([
+            ['Team', 'Win %', 'Games', 'Wins'],
+            ['Gerko Xavier', '57.1', '7', '4'],
+            ['Gerko White', '57.1', '7', '4'],
+            ['Player', 'Team', 'PPD', 'Games'],
+            ['Xavier', 'Gerko Xavier', '18', '4'],
+            ['Gerko', 'Gerko White', '17', '4'],
+            ['Xavier', 'Other Team', '16', '4'],
+            ['Player', 'Team', 'MPR', 'Games'],
+            ['Xavier White', 'Gerko White', '2', '3'],
+        ])
+        self.assertEqual([team['name'] for team in teams], ['Gerko White'])
+        self.assertEqual([(p['name'], p['team']) for p in players],
+                         [('Xavier White', 'Gerko White'), ('Mike Gerko', 'Gerko White'),
+                          ('Xavier', 'Other Team')])
+        self.assertEqual(cricket[0]['name'], 'Xavier White')
+
+    def test_week_seven_makeup_still_matches_the_legacy_label(self):
+        schedule = [{'num': 7, 'date': '12/02/2026',
+                     'matches': [{'home': 'Gerko White', 'away': 'Adolfson Kornbau'}]}]
+        report = [{'team': 'Gerko Xavier', 'opponent': 'Adolphson Kornbau',
+                   'datetime': f'12/09/2026 06:{30+i} PM', 'format': kind, 'win': 1}
+                  for i, kind in enumerate(GAME_ORDER)]
+        with patch('server.SCHEDULE', schedule):
+            matches = build_matches(report)
+        self.assertEqual(len(matches), 1)
+        self.assertEqual(matches[0]['teams'], ['Gerko White', 'Adolfson Kornbau'])
+        self.assertTrue(matches[0]['makeup'])
+        self.assertTrue(matches[0]['sequence_valid'])
+
 
 class WeeklyMappingTests(unittest.TestCase):
     def setUp(self):
