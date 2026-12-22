@@ -504,13 +504,15 @@ function renderOfficer(){
   renderOfficer();renderPlayer();renderNames();renderAccount();info('Player claim '+status+'.');
  }));
 }
+// Retired players remain searchable in career history and original reports.
+const hiddenFromLeaderboards=name=>['Scott Prince','Carolee Prince'].some(retired=>equal(name,retired));
 function renderOfficialRankings(){
  const el=$('officialRankings');if(!career||!el)return;
  const incomplete=(career.reports||[]).some(x=>x.status!=='parsed');
  const people=career.players||[];
  if(incomplete){el.innerHTML='<p class="notice error">Some historical reports are temporarily unavailable. Rankings will display once all official seasons are loaded.</p>';return}
  const leaderboard=metric=>{
-  const ranked=people.filter(p=>Number(p.career?.[metric]?.games||0)>=20 &&
+  const ranked=people.filter(p=>!hiddenFromLeaderboards(p.name) && Number(p.career?.[metric]?.games||0)>=20 &&
       !(p.conflicts||[]).some(c=>c.startsWith(metric+':')))
     .sort((a,b)=>Number(b.career[metric].game_weighted_estimate)-Number(a.career[metric].game_weighted_estimate))
     .slice(0,10);
@@ -564,7 +566,7 @@ function renderCareerAudit(){
   (r.ambiguous_examples||[]).map(x=>'<div class="notice error small">'+safe(r.season||'Unlabeled')+' · '+safe(x.name)+' · '+safe(x.metric)+
     ' ('+(x.distinct_rows?.length||0)+' distinct rows; omitted from career estimate)</div>')));
  const previewMetric=(metric)=>{
-  const eligible=people.filter(p=>!p.conflicts?.some(c=>c.startsWith(metric+':'))&&
+  const eligible=people.filter(p=>!hiddenFromLeaderboards(p.name) && !p.conflicts?.some(c=>c.startsWith(metric+':'))&&
     p.career?.[metric]?.games>=20)
     .sort((a,b)=>b.career[metric].game_weighted_estimate-a.career[metric].game_weighted_estimate).slice(0,10);
   return '<h4>'+metric+' (minimum 20 games)</h4>'+
