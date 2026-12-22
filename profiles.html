@@ -8,11 +8,12 @@
 .week-selector{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:13px;background:#0e2928;border:1px solid #3f6e55;border-radius:12px;margin:14px 0}.week-selector label{font-weight:750}.week-selector select{width:auto;min-width:150px}.week-highlight{border:1px solid #3d7860;border-radius:14px;background:#10382c;padding:17px;margin-bottom:15px}.week-highlight h4{margin:0 0 10px;font-size:19px}.week-game-table{margin:12px 0 0}.week-game-table table{min-width:340px}.profile-upload-hint{display:flex;align-items:center;gap:10px;font-size:12px;color:#a9c5b8}.profile-upload-hint a{color:#a8f2ce}
 img[hidden]{display:none!important}
 .player-identity-card{background:linear-gradient(135deg,#193f39,#102830);border:1px solid #39745e;border-radius:17px;padding:20px;margin-bottom:17px}.player-identity-card .profile-hero{border-bottom:0;padding-bottom:0;margin-bottom:8px;align-items:center}.player-identity-card .avatar{width:124px;height:124px;min-width:124px;border-radius:50%;border:3px solid #6cdaa9;object-fit:cover}.profile-identity{min-width:0}.profile-nickname{color:#afe6cb;margin:3px 0 6px}.profile-about{border-top:1px solid #376454;padding-top:13px;margin-top:13px}.profile-about-label{font-size:11px;font-weight:800;letter-spacing:.13em;text-transform:uppercase;color:#9be9bf;margin:0 0 5px}.profile-card-bio{margin:7px 0 9px;line-height:1.55;white-space:pre-line;overflow-wrap:anywhere}.profile-gear{font-size:12px;color:#b7e3ce;margin:5px 0}.directory-avatar{width:42px;height:42px;border-radius:50%;border:1px solid #447861;object-fit:cover;flex-shrink:0}.directory-avatar.placeholder{font-size:13px}.directory-player-main{display:flex;gap:11px;align-items:center}.directory-player-text{min-width:0}.directory-player-text b{display:block;overflow-wrap:anywhere}@media(max-width:760px){.player-identity-card{padding:14px}.player-identity-card .avatar{width:88px;height:88px;min-width:88px}.player-identity-card .profile-hero{gap:12px}}
+.traffic-daily-row{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;gap:8px;align-items:center;margin:7px 0;font-size:12px}.traffic-daily-row strong{text-align:right}.traffic-track{height:10px;background:#0a1821;border-radius:5px;overflow:hidden}.traffic-fill{height:100%;background:#62dca3;border-radius:5px}#trafficPanel[hidden],#trafficOfficerLink[hidden]{display:none!important}#trafficPanel table{min-width:0}#trafficPanel td,#trafficPanel th{padding:8px 5px}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script></head>
 <body><header><div><a href="/">← Back to Upper Deck</a><p class="eyebrow">2021 to present · League history</p><h1>Official Player Records</h1><p class="muted">Upper Deck's official player history from the inaugural 2021–22 season through today.</p></div></header>
 <main><p id="status" class="notice" role="status" aria-live="polite">Loading player records…</p>
-<div class="layout"><aside><div class="panel" id="my-account"><h2>Your profile</h2><div id="account"></div></div><div class="panel"><h2>Find a player</h2><input id="search" aria-label="Search players" placeholder="Search player names"><p id="count" class="muted small"></p><div id="names" class="list"></div></div></aside>
+<p id="trafficOfficerLink" hidden><a class="btn" href="#trafficPanel">Officer: Website traffic</a></p><div class="layout"><aside><div class="panel" id="my-account"><h2>Your profile</h2><div id="account"></div></div><div class="panel"><h2>Find a player</h2><input id="search" aria-label="Search players" placeholder="Search player names"><p id="count" class="muted small"></p><div id="names" class="list"></div></div></aside>
 <div><article id="view" class="panel"><p class="muted">Choose a player to see their career.</p></article><article class="panel"><h2>Official season archive</h2><div id="coverage" class="muted">Checking reports…</div></article><article class="panel" id="officialLeaderboard"><h2>🏆 Official career leaderboards</h2><p class="muted small">Career PPD and MPR use the Upper Deck approved game-weighted method, with a minimum of 20 recorded games for each ranking. Original season statistics remain available in player profiles.</p><div id="officialRankings">Loading official rankings…</div></article><article class="panel" id="cleanupPanel" hidden><h2>Officer: Clean up player history</h2><p class="muted small">Merge an alternate report name into the player who should keep the career record, or hide a player from the career directory. Original LeagueLeader data is never deleted. All edits can be undone.</p><p id="cleanupMessage" class="notice" role="status">No cleanup edits yet.</p>
 <form id="cleanupForm">
 <label class="formfield" for="cleanupSource">Record to merge or hide</label><select id="cleanupSource" required></select>
@@ -22,7 +23,12 @@ img[hidden]{display:none!important}
 <button id="cleanupSave" class="btn primary" type="submit">Save cleanup decision</button></form>
 <h3>Existing cleanup decisions</h3><div id="cleanupDecisions"></div><p class="small muted">Original report data is preserved. Organizer-approved aliases combine their distinct recorded performances, including overlapping seasons.</p></article><article class="panel" id="careerAuditPanel" hidden><h2>Officer: Career statistics audit</h2>
 <p class="muted small">Checks source completeness, player-name merges, same-season overlaps and report rows that cannot be safely combined. This is a review report, not a claim that every historical average has been independently verified.</p>
-<div id="careerAuditResults" role="status"></div></article><article class="panel" id="moderation" hidden><h2>Officer: Player identity approvals</h2><p class="muted small">Only approve a player when you know this account belongs to that person.</p><div id="claims"></div></article></div></div></main>
+<div id="careerAuditResults" role="status"></div></article><article class="panel" id="trafficPanel" hidden><div class="row" style="justify-content:space-between"><h2>Officer: Website traffic</h2><button type="button" id="trafficRefresh" class="btn">Refresh traffic</button></div><p class="muted small">Anonymous traffic trends · Eastern time</p><div id="trafficBody" role="status" aria-live="polite"></div></article><article class="panel" id="moderation" hidden><h2>Officer: Player identity approvals</h2><p class="muted small">Only approve a player when you know this account belongs to that person.</p><div id="claims"></div></article></div></div><footer style="padding:16px 0;color:#a9c0b8"><div class="traffic-footer" style="margin-top:12px;font-size:12px;color:inherit">
+  <span>All-time site visits: <strong id="trafficVisits" aria-live="polite">—</strong></span>
+  <span> · Anonymous browser statistics, no account details.</span>
+  <button type="button" id="trafficOptOut" style="display:inline;width:auto;margin:4px 0;padding:4px;background:transparent;border:0;color:inherit;text-decoration:underline;font:inherit;cursor:pointer">Opt out of anonymous traffic tracking</button>
+</div></footer></main>
+<script src="/static/traffic-dashboard.js"></script>
 <script>
 (function(){
 const BASE='https://nnlfzmdranazqujklkrm.supabase.co',KEY='sb_publishable_U3i_JSjunfsbtXEx8Wsuzw_LTQ9PPhb';
@@ -483,6 +489,8 @@ async function submitClaim(e){
  claims.push({user_id:user.id,player_name:name,status:'pending'});renderAccount();
 }
 function renderOfficer(){
+ window.UpperDeckTrafficDashboard?.update(client,officer);
+ $('trafficOfficerLink').hidden=!officer;
  $('moderation').hidden=!officer;if(!officer)return;
  const pending=claims.filter(c=>c.status==='pending');
  $('claims').innerHTML=pending.length?pending.map(c=>'<div class="notice"><b>'+safe(c.player_name)+'</b> <span class="muted small">Account ID '+safe(c.user_id)+'</span><div class="row"><button class="btn" data-id="'+safe(c.user_id)+'" data-review="approved">Approve</button><button class="btn" data-id="'+safe(c.user_id)+'" data-review="rejected">Reject</button></div></div>').join(''):'<p class="muted">No pending profile claims.</p>';
@@ -691,4 +699,4 @@ renderAccount();
 $('search').addEventListener('input',renderNames);
 load();
 })();
-</script></body></html>
+</script><script src="/static/traffic.js" defer></script></body></html>
