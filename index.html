@@ -120,6 +120,8 @@ const rosterPairs={
 };
 function leaderboardEligible({name,team}){
   const player=normalize(name);
+  // Retired players remain in historical results, but never enter current leaderboards.
+  if(player==='scottprince'||player==='caroleeprince')return false;
   const pair=rosterPairs[normalize(team)];
   return normalize(team)!=='princeprince' && (normalize(team)==='gerkoxavier' || !!pair?.some(member=>normalize(member)===player)) &&
     !(window.analyticsExcludedNames||[]).some(excluded=>normalize(excluded)===player);
