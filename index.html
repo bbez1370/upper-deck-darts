@@ -547,9 +547,9 @@ binit().catch(e=>bnotice('Community startup failed: '+e.message,true));
     }
   }
 
-  let gameData=null,gameDataPromise=null,selectedIndividual="";
+  let gameData=null,gameDataAt=0,gameDataPromise=null,selectedIndividual="";
   async function loadIndividualData(){
-    if(gameData)return gameData;
+    if(gameData&&Date.now()-gameDataAt<300000)return gameData;
     if(!gameDataPromise){
       gameDataPromise=fetch('/api/player-games',{cache:'no-store'})
         .then(async response=>{
@@ -560,7 +560,7 @@ binit().catch(e=>bnotice('Community startup failed: '+e.message,true));
           }
           if(!Array.isArray(payload.players))throw new Error("Unexpected player game format");
           return payload;
-        }).then(payload=>(gameData=payload))
+        }).then(payload=>{gameDataAt=Date.now();return gameData=payload})
         .finally(()=>{gameDataPromise=null});
     }
     return gameDataPromise;
@@ -573,10 +573,11 @@ binit().catch(e=>bnotice('Community startup failed: '+e.message,true));
       if(!document.getElementById("individualGamePanel"))return;
       const choices=payload.players||[];
       if(!choices.length){root.innerHTML='<p class="muted">No individual game records parsed.</p>';return}
-      const valid=choices.some(p=>norm(p.name)===norm(selectedIndividual));
-      if(!valid)selectedIndividual=choices[0].name;
-      const p=choices.find(p=>norm(p.name)===norm(selectedIndividual))||choices[0];
-      const createSelect=()=>'<label for="individualPlayerSelect">Select player</label><select id="individualPlayerSelect" class="form">'+choices.map(x=>'<option value="'+safe(x.name)+'" '+(norm(x.name)===norm(p.name)?'selected':'')+'>'+safe(x.name)+' · '+safe(x.team)+(!leaderboardEligible(x)?' (excluded from leaderboards)':'')+'</option>').join("")+'</select>';
+      const individualKey=p=>norm(p.name)+':'+norm(p.team);
+      const valid=choices.some(p=>individualKey(p)===selectedIndividual);
+      if(!valid)selectedIndividual=individualKey(choices[0]);
+      const p=choices.find(p=>individualKey(p)===selectedIndividual)||choices[0];
+      const createSelect=()=>'<label for="individualPlayerSelect">Select player</label><select id="individualPlayerSelect" class="form">'+choices.map(x=>'<option value="'+safe(individualKey(x))+'" '+(individualKey(x)===individualKey(p)?'selected':'')+'>'+safe(x.name)+' · '+safe(x.team)+(!leaderboardEligible(x)?' (excluded from leaderboards)':'')+'</option>').join("")+'</select>';
       const ppd=p.summary?.PPD,mpr=p.summary?.MPR;
       const fmt=x=>typeof x==="number"?x.toFixed(2):"—";
       const summary=cards(
@@ -617,6 +618,7 @@ binit().catch(e=>bnotice('Community startup failed: '+e.message,true));
       root.innerHTML=createSelect()+summary+summary2+
         '<h3>Weekly trends</h3><p class="mini muted">Verified through Week '+safe(payload.verified_through_week)+' · '+safe(payload.verified_through_date)+
         '. '+assigned+' dated games'+(uncertain?', '+uncertain+' with multiple possible weeks':'')+'.</p>'+
+        (payload.pending_weeks?.length?'<p class="mini muted">Incomplete weeks: '+safe(payload.pending_weeks.join(', '))+'. Available verified matches are included.</p>':'')+
         (payload.live_note?'<p class="mini muted">'+safe(payload.live_note)+'</p>':'')+
         chart("PPD","01 PPD")+chart("MPR","Cricket MPR")+
         '<h3>Scoring achievements</h3><p>'+achText+'</p>'+
@@ -690,11 +692,10 @@ binit().catch(e=>bnotice('Community startup failed: '+e.message,true));
       const payload=await loadIndividualData();
       if(!document.getElementById('weeklyMostImproved'))return;
       const latestMatchWeek=week;
-      const verified=new Set(payload.verified_weeks||[]);
-      week=0;
-      while(week<latestMatchWeek&&verified.has(week+1))week++;
-      const status=week<latestMatchWeek
-        ?'<p class="mini muted">Latest verified player week: '+week+'. Awaiting verification for Week '+(week+1)+'.</p>':'';
+      week=Math.max(0,...(payload.verified_weeks||[]).filter(n=>n<=latestMatchWeek));
+      const pending=(payload.pending_weeks||[]).filter(n=>n<=latestMatchWeek);
+      const status=pending.length
+        ?'<p class="mini muted">Incomplete weeks: '+safe(pending.join(', '))+'. Rankings use available verified results.</p>':'';
       if(week<1){root.innerHTML=status;return;}
       const useReportedRates=week>payload.timestamped_through_week;
       if(week===1){
@@ -818,7 +819,8 @@ binit().catch(e=>bnotice('Community startup failed: '+e.message,true));
   window.showAnalytics=()=>{document.querySelectorAll("section").forEach(s=>s.classList.toggle("active",s.id==="analytics"));document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.view==="analytics"));renderAnalytics();loadEligibility().then(renderAnalytics);window.scrollTo({top:0,behavior:"smooth"})};
   $a("analyticsNav").addEventListener("click",window.showAnalytics);
   loadEligibility().catch(()=>{});
-  $a("analyticsRefresh").addEventListener("click",()=>sync().then(()=>renderAnalytics()));
+  $a("analyticsRefresh").addEventListener("click",()=>{gameDataAt=0;sync().then(()=>renderAnalytics())});
 })();
 renderHome();renderStandings();renderPlayers();renderSchedule();sync();setInterval(sync,300000);
 </script><script src="/static/traffic.js" defer></script></body></html>
+

@@ -174,5 +174,89 @@ class WeeklyMappingTests(unittest.TestCase):
         self.assertEqual(result['matching']['ambiguous'],7)
         self.assertTrue(all('inferred_week' not in g for g in result['players'][0]['games']))
 
+class LiveReconciliationTests(unittest.TestCase):
+    def match(self, week, wins, hour=6, date=None, teams=('Team A', 'Team B')):
+        return {'week':week,'teams':list(teams),'wins':wins,'formats':list(GAME_ORDER),
+                'times':[f'{date or f"12/{week:02d}/2026"} {hour}:{30+i} PM' for i in range(7)],
+                'sequence_valid':True}
+
+    def live(self, name, team, matches, winner=False):
+        games=[]
+        for n, kind in enumerate(GAME_ORDER):
+            for m in matches:
+                games.append({'metric':KIND(kind),'rate':10+0.1*m['week'] if kind!='Cricket' else 2,
+                    'game':kind,'win':winner and m['wins'][n]==m['teams'].index(team), 'achievements':{}})
+        return {'name':name,'team':team,'games':games}
+
+    def test_joint_constraints_resolve_substitute_shift(self):
+        from server import reconcile_live_player_games, candidate_player_games, norm
+        m1=self.match(8,[0,0,0,1,1,1,0]);m2=self.match(9,[1,1,1,0,0,0,1])
+        # Two one-match substitutes: Bravo's wins identify Week 8; Charlie has no
+        # wins and is individually ambiguous, but must fill the other week.
+        a1=self.live('Alpha','Team A',[m1,m2],False)
+        a2=self.live('Bravo','Team A',[m1],True)
+        # Make Charlie win none, and Alpha take Week 9 wins.
+        a3=self.live('Charlie','Team A',[m2],False)
+        for game, (n, m) in zip(a1['games'],[(n,m) for n in range(7) for m in [m1,m2]]):
+            game['win']=m['week']==9 and m['wins'][n]==0
+        self.assertEqual(len(candidate_player_games(a3['games'],[],[m1,m2],norm('Team A'))),2)
+        people={}
+        result=reconcile_live_player_games(people,[a1,a2,a3,self.live('Delta','Team B',[m1,m2],True),
+                  self.live('Echo','Team B',[m1,m2])],[m1,m2],8)
+        self.assertEqual(dict(result),{8:1,9:1})
+        self.assertEqual(sum(len(p['games']) for p in people.values()),56)
+        self.assertEqual({g['inferred_week'] for g in people[norm('Charlie'),norm('Team A')]['games']},{9})
+
+    def test_ambiguous_substitutes_remain_unassigned(self):
+        from server import reconcile_live_player_games
+        m1=self.match(8,[0]*7);m2=self.match(9,[0]*7)
+        people={}
+        result=reconcile_live_player_games(people,[self.live('Starter','Team A',[m1,m2],True),
+            self.live('First sub','Team A',[m1]),self.live('Second sub','Team A',[m2]),
+            self.live('Delta','Team B',[m1,m2]),self.live('Echo','Team B',[m1,m2])],[m1,m2],8)
+        self.assertFalse(result)
+        self.assertFalse(people)
+
+    def test_same_date_makeup_distinguished_by_time(self):
+        from server import reconcile_live_player_games
+        m1=self.match(7,[0]*7,6,'12/09/2026');m2=self.match(8,[1]*7,8,'12/09/2026')
+        people={}
+        result=reconcile_live_player_games(people,[self.live('Alpha','Team A',[m1,m2],True),
+            self.live('Bravo','Team A',[m1,m2]),self.live('Delta','Team B',[m1,m2],True),
+            self.live('Echo','Team B',[m1,m2])],[m1,m2],7)
+        self.assertEqual(dict(result),{7:1,8:1})
+
+    def test_mirrored_makeup_is_one_match(self):
+        schedule=[{'num':7,'date':'12/02/2026','matches':[{'home':'Gerko White','away':'Adolfson Kornbau'}]}]
+        raw=[{'team':a,'opponent':b,'datetime':f'12/09/2026 06:{30+i} PM','format':kind,'win':win}
+             for a,b,win in [('Gerko White','Adolfson Kornbau',1),('Adolfson Kornbau','Gerko White',0)]
+             for i,kind in enumerate(GAME_ORDER)]
+        with patch('server.SCHEDULE',schedule):
+            matches=build_matches(raw)
+        self.assertEqual(len(matches),1)
+        self.assertTrue(matches[0]['makeup'])
+        self.assertEqual(matches[0]['wins'],[0]*7)
+
+    def test_retired_pair_relabel_preserves_historical_team(self):
+        from server import reconcile_live_player_games, norm
+        m=self.match(6,[0]*7,teams=('Prince Prince','Team B'))
+        people={}
+        # Historical dated games exist for both retirees (one historical match).
+        prior=self.match(5,[0]*7,teams=('Prince Prince','Team B'))
+        roster=[]
+        for name,win in [('Scott Prince',True),('Carolee Prince',False)]:
+            original=self.live(name,'Prince Prince',[prior],win)
+            for i,g in enumerate(original['games'],1):
+                g.update(inferred_game_number=i,played_at=f'2026-12-05T18:{29+i}:00')
+            people[norm(name),norm('Prince Prince')]=original
+            relabeled=self.live(name,'Prince Prince',[prior,m],win)
+            relabeled['team']='Gerko White'
+            roster.append(relabeled)
+        result=reconcile_live_player_games(people,roster+[self.live('Delta','Team B',[m]),self.live('Echo','Team B',[m])],[m],6)
+        self.assertEqual(dict(result),{6:1})
+        self.assertEqual(len(people[norm('Scott Prince'),norm('Prince Prince')]['games']),14)
+        self.assertNotIn((norm('Scott Prince'),norm('Gerko White')),people)
+
 if __name__=='__main__':
     unittest.main()
+

@@ -357,9 +357,10 @@ function renderWeeklyTrends(){
  const span=weeks.length?weeks[0].week+'–'+weeks.at(-1).week:'—';
  root.innerHTML='<h3>📈 2026–27 weekly performance</h3>'+
   '<p class="small muted">Game order verified through Week '+safe(weeklyData.verified_through_week)+' · '+safe(weeklyData.verified_through_date)+'.</p>'+
+  (weeklyData.pending_weeks?.length?'<p class="small muted">Incomplete weeks: '+safe(weeklyData.pending_weeks.join(', '))+'. Available verified matches are included.</p>':'')+
   ((weeklyError||weeklyData.live_note)?'<p class="season-warning">'+safe(weeklyError||weeklyData.live_note)+'</p>':'')+
   '<details class="small" style="margin:10px 0"><summary>How were my weeks assigned?</summary>'+
-  '<p>Weekly stats use the exact game timestamps from the LeagueLeader export. Newly reported games get a week when a dated export is available.</p>'+
+  '<p>Weekly stats use exact timestamps from the LeagueLeader export, plus later individual report rows reconciled against dated team matches. Ambiguous games are not assigned.</p>'+
   (weeklyData.players||[]).filter(x=>[chosen,...(playerFor(chosen)?.aliases||[])].some(n=>equal(n,x.name))).map(x=>{
    const d=x.assignment_diagnostic||{};
    return '<div class="notice"><b>'+safe(x.name)+'</b> · Team '+safe(x.team)+
