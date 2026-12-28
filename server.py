@@ -179,17 +179,23 @@ def build_matches(raw):
             # seven-game report for this pair, never an assumed result.
             makeup=False
             if len(entries)!=7 and week['num']==7 and {norm(home),norm(away)}=={'gerkoxavier','adolfsonkornbau'}:
-                candidates=[]
+                candidates=defaultdict(list)
                 for (played_day,report_team,report_opponent),reported in bykey.items():
                     if played_day<=day or {report_team,report_opponent}!={norm(home),norm(away)}:
                         continue
                     if len(reported)==7:
-                        candidates.append((played_day,report_team,reported))
-                # Do not guess if two completed reports exist for this pairing.
+                        candidates[played_day].append((report_team, sorted(reported, key=lambda item:item[0])))
+                # Mirrored home/away rows describe one match, not two. Require
+                # agreement if both sides are present, and never guess a date.
                 if len(candidates)==1:
-                    played_day,report_team,entries=candidates[0]
-                    is_home=(report_team==norm(home))
-                    makeup=True
+                    sides=next(iter(candidates.values()))
+                    signatures=[[(dt, canonical_game_format(g['format']),
+                                  g['win'] if team==norm(home) else 1-g['win']) for dt,g in rows]
+                                for team,rows in sides]
+                    if all(sig==signatures[0] for sig in signatures):
+                        report_team,entries=sides[0]
+                        is_home=(report_team==norm(home))
+                        makeup=True
             # LeagueLeader may relabel the retired team to Gerko Xavier
             # retroactively. If so, use that row only to recover the actual
             # historical Week 1-6 match; keep the original team label shown.
@@ -1115,7 +1121,7 @@ def player_game_signature(game):
     return (game['metric'], canonical_game_format(game['game']), game['win'])
 
 
-def match_player_games(live, historical, matches, team_key):
+def candidate_player_games(live, historical, matches, team_key):
     """Reconcile a player's slot-ordered report against audited games and dated team results."""
     full_game_count = len(live) - len(historical)
     remaining_matches, remainder = divmod(full_game_count, len(GAME_ORDER))
@@ -1126,21 +1132,25 @@ def match_player_games(live, historical, matches, team_key):
              for n, label in enumerate(GAME_ORDER, 1)]
     live_by_metric = {metric: [game for game in live if game['metric'] == metric]
                       for metric in ('PPD', 'MPR')}
-    history = {(game['inferred_game_number'], game['played_at'][:10]): game
+    # Slot ordering is chronological within each distinct game position.
+    # Use timestamps, not calendar dates, so a makeup and regular match on
+    # the same night can still be independently reconciled.
+    history = {(game['inferred_game_number'], datetime.fromisoformat(game['played_at'])): game
                for game in historical}
     if len(history) != len(historical):
         return None
-    dates = [datetime.strptime(match['times'][0], '%m/%d/%Y %I:%M %p').date().isoformat()
-             for match in matches]
-    if len(set(dates)) != len(dates):
-        return None
-    unique_assignment = None
+    candidate_times = [[datetime.strptime(t, '%m/%d/%Y %I:%M %p') for t in match['times']]
+                       for match in matches]
+    candidates = []
     for chosen in combinations(range(len(matches)), remaining_matches):
-        pending = {dates[i]: matches[i] for i in chosen}
+        pending = {(n, candidate_times[i][n-1]): matches[i]
+                   for i in chosen for n in range(1, 8)}
+        if len(pending) != len(chosen) * 7 or history.keys() & pending.keys():
+            continue
         expected = {metric: [] for metric in live_by_metric}
         for n, metric, game_format in slots:
-            for date in sorted({date for slot, date in history if slot == n} | pending.keys()):
-                expected[metric].append((n, date, game_format))
+            for stamp in sorted({stamp for slot, stamp in history.keys() | pending.keys() if slot == n}):
+                expected[metric].append((n, stamp, game_format))
         assignments = []
         for metric, current in live_by_metric.items():
             if len(expected[metric]) != len(current):
@@ -1152,7 +1162,7 @@ def match_player_games(live, historical, matches, team_key):
                             or abs(old['rate'] - game['rate']) > 0.0100001):
                         break
                     continue
-                match = pending[date]
+                match = pending[n, date]
                 side = [norm(team) for team in match['teams']].index(team_key)
                 if (canonical_game_format(game['game']) != game_format
                         or (game['win'] and match['wins'][n - 1] != side)):
@@ -1166,15 +1176,70 @@ def match_player_games(live, historical, matches, team_key):
                 continue
             break
         else:
-            if unique_assignment is not None:
-                # Multiple plausible dates require more source evidence.
-                return None
-            unique_assignment = assignments
-    return unique_assignment
+            candidates.append(assignments)
+    return candidates
+
+
+def match_player_games(live, historical, matches, team_key):
+    candidates = candidate_player_games(live, historical, matches, team_key)
+    return candidates[0] if candidates and len(candidates) == 1 else None
+
+
+def resolve_team_games(options, upcoming, team):
+    """Resolve attendance jointly: two distinct players and exactly one winning
+    player on the winning side in every slot. Keep only matches identical in
+    every feasible assignment, not an arbitrary solution for substitutes."""
+    if any(not candidates for _, candidates in options):
+        return {}
+    options = sorted(options, key=lambda item: len(item[1]))
+    expected = {(m['week'], n): int(m['wins'][n-1] ==
+                [norm(t) for t in m['teams']].index(team))
+                for m in upcoming for n in range(1, 8)}
+    slots = defaultdict(list)
+    consensus = None
+    nodes = 0
+    limit = 100000
+
+    def search(i):
+        nonlocal consensus, nodes
+        nodes += 1
+        if nodes > limit:
+            return
+        if i == len(options):
+            if any(len(slots[k]) != 2 or sum(g['win'] for _, g in slots[k]) != wins
+                   for k, wins in expected.items()):
+                return
+            solution = {m['week']: [(key, g) for n in range(1, 8)
+                        for key, g in sorted(slots[m['week'], n], key=lambda item: item[0])]
+                        for m in upcoming}
+            consensus = solution if consensus is None else {
+                week: games for week, games in consensus.items() if solution[week] == games}
+            return
+        key, candidates = options[i]
+        for assignments in candidates:
+            touched = []
+            for g in assignments:
+                slot = (g['inferred_week'], g['inferred_game_number'])
+                current = slots[slot]
+                if (len(current) >= 2 or sum(x['win'] for _, x in current) + g['win'] > expected[slot]
+                        or sum(not x['win'] for _, x in current) + (not g['win']) > 2-expected[slot]):
+                    break
+                current.append((key, g))
+                touched.append(slot)
+            else:
+                search(i+1)
+            for slot in touched:
+                slots[slot].pop()
+            if nodes > limit:
+                return
+
+    search(0)
+    # A truncated search cannot establish uniqueness.
+    return (consensus or {}) if nodes <= limit else {}
 
 
 def reconcile_live_player_games(people, live_players, matches, first_week):
-    """Publish a matchup only when both sides account for all fourteen slots and every win."""
+    """Publish only matchups whose two sides independently reconcile to all 14 slots."""
     team_matches = defaultdict(list)
     for match in matches:
         if not match['sequence_valid'] or match['week'] < first_week:
@@ -1182,31 +1247,29 @@ def reconcile_live_player_games(people, live_players, matches, first_week):
         for team in map(norm, match['teams']):
             team_matches[team].append(match)
 
-    live_by_key = {(norm(person['name']), norm(person['team'])): person for person in live_players}
+    live_by_key = {}
+    for person in live_players:
+        player, team = norm(person['name']), norm(person['team'])
+        # LeagueLeader retroactively relabels the retired pair to the successor
+        # team. Match their dated historical identity, never the new roster.
+        if team == 'gerkoxavier' and player in ('scottprince', 'caroleeprince') and (player, 'princeprince') in people:
+            team = 'princeprince'
+        live_by_key[player, team] = person
     keys = people.keys() | live_by_key.keys()
     proposed = defaultdict(list)
     for team, upcoming in team_matches.items():
-        additions = defaultdict(list)
+        options = []
         for key in sorted(key for key in keys if key[1] == team):
             historical = people.get(key, {}).get('games', [])
             live = live_by_key.get(key, {}).get('games', [])
-            assignments = match_player_games(live, historical, upcoming, team)
-            if assignments is None:
-                break
-            for game in assignments:
-                additions[game['inferred_week']].append((key, game))
-        else:
-            for match in upcoming:
-                games = additions[match['week']]
-                side = [norm(name) for name in match['teams']].index(team)
-                slots = defaultdict(list)
-                for key, game in games:
-                    slots[game['inferred_game_number']].append((key, game))
-                if all(len(slots[n]) == 2 and len({key for key, _ in slots[n]}) == 2 and
-                       sum(game['win'] for _, game in slots[n]) == (match['wins'][n - 1] == side)
-                       for n in range(1, 8)):
-                    key = (match['week'], *sorted(map(norm, match['teams'])))
-                    proposed[key].extend(games)
+            options.append((key, candidate_player_games(live, historical, upcoming, team)))
+        if len({m['week'] for m in upcoming}) != len(upcoming):
+            continue
+        resolved = resolve_team_games(options, upcoming, team)
+        for match in upcoming:
+            if match['week'] in resolved:
+                key = (match['week'], *sorted(map(norm, match['teams'])))
+                proposed[key].extend(resolved[match['week']])
 
     completed = Counter()
     for key, games in proposed.items():
@@ -1305,7 +1368,8 @@ def individual_game_stats():
         live_players=[]
     result=verified_player_games(live_players, matches)
     previous=player_games_cache['payload']
-    if previous and not set(previous['verified_weeks']).issubset(result['verified_weeks']):
+    if previous and (result['game_count'] < previous['game_count'] or
+                     not set(previous['verified_weeks']).issubset(result['verified_weeks'])):
         pending=sorted(set(result['pending_weeks'])-set(previous['verified_weeks']))
         result={**previous, 'pending_weeks':pending}
         live_note=live_note or 'The latest report changed. Showing the last verified player weeks.'
@@ -1334,3 +1398,4 @@ def player_report_inspect():
         return jsonify({'available':False,'error':str(error)[:250]}),502
 
 if __name__=='__main__':app.run(host='0.0.0.0',port=8000,debug=False)
+
