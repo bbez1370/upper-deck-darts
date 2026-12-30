@@ -43,6 +43,30 @@ class GerkoWhiteTests(unittest.TestCase):
                           ('Xavier', 'Other Team')])
         self.assertEqual(cricket[0]['name'], 'Xavier White')
 
+    def test_current_leaderboard_prefers_roster_over_substitute_rows(self):
+        report = [
+            ['Player', 'Team', 'PPD', 'Games'],
+            ['Mike Gerko', 'Vickys Beer', '14.75', '4'],
+            ['Mike Gerko', 'Gerko White', '13.81', '12'],
+            ['Xavier White', 'Gerko White', '11.43', '12'],
+            ['Scott Prince', 'Gerko White', '18.98', '24'],
+            ['Player', 'Team', 'MPR', 'Games'],
+            ['Mike Gerko', 'Gerko White', '1.81', '9'],
+            ['Mike Gerko', 'Vickys Beer', '1.58', '3'],
+        ]
+        _, players, cricket = get_standings(report, prefer_current_roster=True)
+        self.assertEqual(players[0], {'name': 'Mike Gerko', 'team': 'Gerko White',
+                                      'ppd': 13.81, 'games': 12})
+        self.assertEqual(cricket[0], {'name': 'Mike Gerko', 'team': 'Gerko White',
+                                     'mpr': 1.81, 'games': 9})
+        # Historical parsing retains its original behavior.
+        _, archived, _ = get_standings(report)
+        self.assertEqual(archived[0]['team'], 'Vickys Beer')
+        # A roster entry must win irrespective of report order or average.
+        report[1], report[2] = report[2], report[1]
+        _, reversed_players, _ = get_standings(report, prefer_current_roster=True)
+        self.assertEqual(reversed_players[0], players[0])
+
     def test_week_seven_makeup_still_matches_the_legacy_label(self):
         schedule = [{'num': 7, 'date': '12/02/2026',
                      'matches': [{'home': 'Gerko White', 'away': 'Adolfson Kornbau'}]}]
