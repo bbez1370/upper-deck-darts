@@ -61,7 +61,33 @@ def _number(value):
     try:return float(str(value).replace(',', ''))
     except (TypeError, ValueError):return None
 
-def get_standings(rr):
+# Current-season roster identity is independent of match-night substitutions.
+# Prefer the official roster row when LeagueLeader reports a player on two teams.
+CURRENT_ROSTER = {
+    'adolfsonkornbau': ('Keith Adolphson', 'Kirk Kornbau'),
+    'bengier': ('Crystal Bengier', 'Jeff Bengier'),
+    'cadywilson': ('Jon Cady', 'Mike Willson'),
+    'conwaybanker': ('Scott Conway', 'Joe Banker'),
+    'cregohuff': ('Austyn Crego', 'Wyatt Huff'),
+    'fowlersnyder': ('Matt Fowler', 'Ed Snyder'),
+    'hartmannfleming': ('Brian Hartmann', 'Todd Fleming'),
+    'hedgesmartinez': ('Jeff Hedges', 'Pedro Martinez'),
+    'mandellvanson': ('Raymond Mandell', 'Ted VanSon'),
+    'nikkiandjess': ('Nikki', 'Jess Proctor'),
+    'paynepayne': ('April Payne', 'Matt Payne'),
+    'gerkoxavier': ('Mike Gerko', 'Xavier White'),
+    'reddingamorese': ('Rick Redding', 'Donald Amorese'),
+    'rossdebattista': ('Kurt Ross', 'Daren Debattista'),
+    'tysonscott': ('Bob Tyson', 'Eric Scott'),
+    'vansonpellegrino': ('Ty Vanson', 'Norma Pellegrino'),
+    'vickysbeer': ('Bob Grillo', 'Sam Pellegrino'),
+    'wolfangergates': ('Jeremy Wolfanger', 'Bruce Gates'),
+}
+
+def is_current_roster_row(row):
+    return norm(row['name']) in {norm(name) for name in CURRENT_ROSTER.get(norm(row.get('team')), ())}
+
+def get_standings(rr, prefer_current_roster=False):
     """Detect report table headers instead of nonexistent section-title rows."""
     teams,players,cricket=[],[],[]
     mode=None
@@ -87,15 +113,20 @@ def get_standings(rr):
             if avg is None or games is None or not row[1]:continue
             if mode=='x01': players.append({'name':display_player(row[0], row[1]), 'team':display_team(row[1]), 'ppd':avg, 'games':int(games)})
             else: cricket.append({'name':display_player(row[0], row[1]), 'team':display_team(row[1]), 'mpr':avg, 'games':int(games)})
-    # Use unique names to avoid accidental repeats from nested report tables.
-    def unique(data):
-        seen=set();result=[]
+    # Retain one entry per name, but prefer the verified roster team over
+    # a substitute appearance for current-season player averages.
+    def unique(data, prefer_roster=False):
+        positions={};result=[]
         for v in data:
             key=norm(v['name'])
-            if key in seen:continue
-            seen.add(key);result.append(v)
+            if key in positions:
+                pos=positions[key]
+                if prefer_roster and is_current_roster_row(v) and not is_current_roster_row(result[pos]):
+                    result[pos]=v
+                continue
+            positions[key]=len(result);result.append(v)
         return result
-    return unique(teams),unique(players),unique(cricket)
+    return unique(teams),unique(players, prefer_current_roster),unique(cricket, prefer_current_roster)
 
 def historical_player_row_audit(rr):
     """Detect distinct rows for one player/metric within the same report.
@@ -229,7 +260,7 @@ def refresh():
     if cache['data'] and time.time()-cache['at']<300:return cache['data']
     _,soupS=fetch(STANDINGS);_,soupG=fetch(GAMES)
     tr=rows(soupS);gr=rows(soupG)
-    teams,players,cricket=get_standings(tr);games=get_games(gr)
+    teams,players,cricket=get_standings(tr, prefer_current_roster=True);games=get_games(gr)
     # During the replacement, LeagueLeader may expose both the retired team
     # and its successor (19 raw rows for 18 active schedule positions).
     if len(teams) not in (17,18,19) or len(games)<100:raise ValueError(f'Unexpected LeagueLeader report layout: {len(teams)} teams, {len(games)} game records. No data was overwritten. Open /api/debug for diagnosis.')
